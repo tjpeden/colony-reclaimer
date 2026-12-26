@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Colony Reclaimer</title>
+    <meta
+      name="description"
+      content="Rebuild a derelict lunar outpost block-by-block in 3D: disassemble ruins, automate extractors, mass launchers, and drones, and launch the Sector 04 Starship."
+    />
+    <meta property="og:title" content="Colony Reclaimer — 3D Lunar Outpost Builder" />
+    <meta
+      property="og:description"
+      content="First-person Three.js sci-fi incremental builder: salvage ruins, power a lunar crater, automate drones & mass launchers, and launch the Starship."
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071122'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpolygon points='32,12 42,46 32,39 22,46' fill='%235eead4'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Start / Pause Overlay -->
+    <div id="overlay-menu" class="overlay">
+      <div class="menu-card">
+        <div class="badge">SECTOR 04 // LUNAR OUTPOST // MILESTONE 3</div>
+        <h1>COLONY RECLAIMER</h1>
+        <p class="subtitle">
+          Clear collapsed ruins with your Disassembly Beam, automate deep-core ore extraction &amp; low-G Mass Launchers, and rebuild an entire lunar colony—from processors to a starship drydock.
+        </p>
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> Move</div>
+          <div><kbd>SPACE</kbd> Low-G Jump / Thrusters</div>
+          <div><kbd>LMB</kbd> Beam / Feed / Build</div>
+          <div><kbd>RMB</kbd> Mag-Vacuum Cloud</div>
+          <div><kbd>F</kbd> / <kbd>SCROLL</kbd> Mag-Filter (All / Raw / Blocks / Specific)</div>
+          <div><kbd>Q</kbd> / <kbd>SHIFT+Q</kbd> Drop 1 / Drop Stack</div>
+          <div><kbd>X</kbd> Purge Non-Filter Items</div>
+          <div><kbd>E</kbd> Feed / Launcher Route / Terminal</div>
+          <div><kbd>TAB</kbd> Suit Upgrades (Once Powered)</div>
+          <div><kbd>0</kbd>–<kbd>8</kbd> Pin Specific Material</div>
+        </div>
+        <button id="play-btn" class="primary-btn">DEPLOY TO CRATER</button>
+        <div class="menu-actions-row">
+          <span id="save-status-label" class="hint" style="margin:0;">Auto-save enabled</span>
+          <div class="menu-actions-btns">
+            <button id="menu-victory-btn" class="secondary-btn hidden">MISSION REPORT</button>
+            <button id="reset-save-btn" class="danger-btn hidden">RESET COLONY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrade Terminal Modal -->
+    <div id="upgrade-modal" class="overlay hidden">
+      <div class="upgrade-card">
+        <div class="upgrade-header">
+          <div>
+            <div class="badge">OUTPOST TERMINAL // ONLINE</div>
+            <h2>SUIT &amp; MAG-GLOVE UPGRADES</h2>
+          </div>
+          <div class="credits-pill">
+            <span class="credits-label">CREDITS</span>
+            <span id="modal-credits">0</span>
+          </div>
+        </div>
+        <div id="upgrade-grid" class="upgrade-grid"></div>
+        <div class="upgrade-footer">
+          <span class="hint">Earn credits by refining materials, placing bricks, and bringing outpost structures online.</span>
+          <button id="close-upgrades-btn" class="secondary-btn">RESUME [TAB / ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Starship Launch Cinematic Letterbox -->
+    <div id="launch-cinematic" class="launch-cinematic hidden">
+      <div class="letterbox-top">
+        <div class="badge">SECTOR 04 // 100% RECLAIMED // ORBITAL DRYDOCK</div>
+        <div id="launch-telemetry" class="launch-telemetry">TELEMETRY LOCKED — ALL 18 STRUCTURES ONLINE</div>
+      </div>
+      <div class="letterbox-bottom">
+        <div class="launch-callout-group">
+          <div id="launch-callout" class="launch-callout">T-3</div>
+          <div id="launch-subline" class="launch-subline">Pressurizing fusion thrusters...</div>
+        </div>
+        <button id="skip-launch-btn" class="secondary-btn">SKIP [ESC / SPACE]</button>
+      </div>
+    </div>
+
+    <!-- Mission Complete / Victory Modal -->
+    <div id="victory-modal" class="overlay hidden">
+      <div class="victory-card">
+        <div class="victory-header">
+          <div>
+            <div class="badge victory-badge">SECTOR 04 // MISSION COMPLETE</div>
+            <h2>COLONY RECLAIMED</h2>
+            <p class="victory-subtitle">
+              All 18 outpost structures are online and the Sector 04 Starship has achieved lunar orbit.
+            </p>
+          </div>
+          <div id="victory-rank-box" class="rank-pill">
+            <span class="credits-label">MISSION RANK</span>
+            <span id="victory-rank-grade" class="rank-grade">S</span>
+            <span id="victory-rank-title" class="rank-title">COLONY ARCHITECT</span>
+          </div>
+        </div>
+        <div id="victory-stats-grid" class="victory-stats-grid"></div>
+        <div class="victory-actions">
+          <button id="victory-sandbox-btn" class="primary-btn">CONTINUE IN SANDBOX</button>
+          <button id="victory-replay-btn" class="secondary-btn">REPLAY LAUNCH</button>
+          <button id="victory-copy-btn" class="secondary-btn">COPY RUN STATS</button>
+          <button id="victory-new-run-btn" class="danger-btn">NEW TIMED RUN</button>
+        </div>
+        <div id="victory-status-hint" class="hint victory-hint">
+          Share your run stats with the team, keep exploring in Sandbox, or start a fresh timed run.
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="stat-chip">
+          <span class="label">CREDITS</span>
+          <span id="hud-credits" class="value cyan">0</span>
+        </div>
+        <div class="stat-chip power-chip">
+          <div class="power-chip-head">
+            <span class="label">GRID POWER</span>
+            <span id="hud-grid-status" class="grid-badge nominal">100%</span>
+          </div>
+          <span id="hud-power" class="value amber">30 / 20 MW</span>
+          <div class="bat-row">
+            <span id="hud-bat-label" class="bat-label">NO BATTERY</span>
+            <div class="bat-bar"><div id="hud-bat-fill" class="bat-bar-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="stat-chip">
+          <span class="label">OUTPOST</span>
+          <span id="hud-progress" class="value green">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="panel-title">OUTPOST BLUEPRINTS</div>
+        <div id="building-list" class="building-list"></div>
+      </div>
+
+      <div id="crosshair" class="crosshair">
+        <div class="ch-dot"></div>
+        <div class="ch-ring"></div>
+      </div>
+
+      <div id="target-prompt" class="target-prompt hidden"></div>
+      <div id="toast-container" class="toast-container"></div>
+
+      <div class="hud-bottom-center">
+        <div class="cloud-bar">
+          <div class="cloud-header">
+            <div class="cloud-title-group">
+              <span class="label">ORBITAL CLOUD</span>
+              <span id="hud-filter-badge" class="filter-badge">FILTER: ALL</span>
+            </div>
+            <span id="hud-cloud-count" class="value">0 / 12</span>
+          </div>
+          <div id="cloud-pills" class="cloud-pills"></div>
+        </div>
+        <div class="bottom-hints">
+          <span><kbd>F</kbd>/<kbd>SCRL</kbd> Filter</span>
+          <span><kbd>Q</kbd> Drop</span>
+          <span><kbd>X</kbd> Purge</span>
+          <span><kbd>RMB</kbd> Vacuum</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span id="upgrade-hint" class="dimmed"><kbd>TAB</kbd> Upgrades (Rebuild Battery Bank)</span>
+          <span id="launch-hint" class="hidden"><kbd>L</kbd> Launch Starship</span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
