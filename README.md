@@ -1,5 +1,7 @@
 # Colony Reclaimer
 
+**Play Now:** [https://colony-reclaimer.vercel.app](https://colony-reclaimer.vercel.app)
+
 A 3D first-person sci-fi incremental building game built with **Three.js**, **TypeScript**, **Vite**, and procedurally generated **Blender** `.glb` assets.
 
 Clear collapsed ruins with your Disassembly Beam, refine raw salvage into structural blocks, manage your outpost's lunar power grid, automate extractors, mass launchers, and helper drones, and rebuild all **18 structures (980 blocks)** to launch the **Sector 04 Starship** into orbit.
