@@ -274,6 +274,144 @@ kbd {
   transition: width 0.15s ease, background-color 0.2s ease;
 }
 
+/* Top-Center Sci-Fi HUD Compass */
+.hud-compass {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+@media (max-width: 1220px) {
+  .hud-compass {
+    width: 240px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .hud-compass {
+    top: 88px;
+  }
+}
+
+.compass-caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #38bdf8;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.85));
+}
+
+.compass-viewport {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(8, 14, 28, 0.76);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+.compass-tape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform;
+}
+
+.compass-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.compass-tick-bar {
+  width: 1px;
+  height: 6px;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.compass-tick.major .compass-tick-bar {
+  width: 1.5px;
+  height: 8px;
+  background: rgba(125, 211, 252, 0.72);
+}
+
+.compass-tick-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
+  line-height: 1.3;
+  user-select: none;
+}
+
+.compass-tick.inter .compass-tick-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.compass-tick.north .compass-tick-label {
+  color: #38bdf8;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+
+.compass-pips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.compass-pip {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.compass-pip.starship {
+  width: auto;
+  height: auto;
+  bottom: 1px;
+  border-radius: 0;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 900;
+  color: #facc15;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  box-shadow: none;
+}
+
+.compass-readout {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(8, 14, 28, 0.78);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-top-right {
   position: absolute;
   top: 18px;
@@ -550,7 +688,7 @@ kbd {
 /* Toasts */
 .toast-container {
   position: absolute;
-  top: 82px;
+  top: 86px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;

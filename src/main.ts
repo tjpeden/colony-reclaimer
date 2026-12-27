@@ -1357,6 +1357,7 @@ function enterGame(tryLock = true): void {
   hud.setUpgradeModalOpen(false, state, handleBuyUpgrade);
   hud.setVictoryModalOpen(false);
   hud.setMenuVisible(false);
+  hud.updateCompass(player.yaw, player.position.x, player.position.z, state);
   if (tryLock) {
     requestPointerLockSafe();
   }
@@ -2060,6 +2061,7 @@ function animate(): void {
     '#fbbf24'
   );
   hud.updateStats(state, cloud.getCounts(), blueprints);
+  hud.updateCompass(player.yaw, player.position.x, player.position.z, state);
   player.clearOneShotInputs();
 
   post.render();

@@ -10,6 +10,29 @@ import {
 } from '../game/types';
 import { getCloudCapacity, getNextTier, UPGRADE_TRACKS, UpgradeTrackId } from '../game/upgrades';
 import { BlueprintManager } from '../world/blueprints';
+import { BUILDING_SITES } from '../world/layout';
+
+const COMPASS_PX_PER_DEG = 2.4;
+const CARDINAL_LABELS: Record<number, { text: string; kind: 'north' | 'major' | 'inter' }> = {
+  0: { text: 'N', kind: 'north' },
+  45: { text: 'NE', kind: 'inter' },
+  90: { text: 'E', kind: 'major' },
+  135: { text: 'SE', kind: 'inter' },
+  180: { text: 'S', kind: 'major' },
+  225: { text: 'SW', kind: 'inter' },
+  270: { text: 'W', kind: 'major' },
+  315: { text: 'NW', kind: 'inter' },
+};
+const COMPASS_SECTORS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+interface CompassPipDef {
+  id: string;
+  x: number;
+  z: number;
+  color: string;
+  el: HTMLDivElement;
+  isStarship?: boolean;
+}
 
 export class HudManager {
   private readonly hudEl = document.getElementById('hud')!;
@@ -43,12 +66,135 @@ export class HudManager {
   private readonly menuVictoryBtn = document.getElementById('menu-victory-btn') as HTMLButtonElement;
   private readonly upgradeGridEl = document.getElementById('upgrade-grid')!;
   private readonly toastContainerEl = document.getElementById('toast-container')!;
+  private readonly compassViewportEl = document.getElementById('compass-viewport')!;
+  private readonly compassTapeEl = document.getElementById('compass-tape')!;
+  private readonly compassPipsEl = document.getElementById('compass-pips')!;
+  private readonly compassReadoutEl = document.getElementById('compass-readout')!;
 
+  private readonly compassPips: CompassPipDef[] = [];
+  private lastCompassKey = '';
   private lastPromptKey = '';
   private lastCloudKey = '';
   private lastBuildingsKey = '';
   private lastStatsKey = '';
   private upgradeHintUnlocked = false;
+
+  constructor() {
+    this.initCompassTape();
+  }
+
+  private initCompassTape(): void {
+    const frag = document.createDocumentFragment();
+    // Build ticks from -180° to +540° (720° total) so 0°/360° wraps seamlessly with zero jump
+    for (let deg = -180; deg <= 540; deg += 15) {
+      const norm = ((deg % 360) + 360) % 360;
+      const meta = CARDINAL_LABELS[norm];
+      const tick = document.createElement('div');
+      tick.className = meta ? `compass-tick ${meta.kind}` : 'compass-tick';
+      tick.style.left = `${(deg + 180) * COMPASS_PX_PER_DEG}px`;
+
+      const bar = document.createElement('div');
+      bar.className = 'compass-tick-bar';
+      tick.appendChild(bar);
+
+      if (meta) {
+        const lbl = document.createElement('span');
+        lbl.className = 'compass-tick-label';
+        lbl.textContent = meta.text;
+        tick.appendChild(lbl);
+      }
+      frag.appendChild(tick);
+    }
+    this.compassTapeEl.appendChild(frag);
+
+    // Key directional landmark pips (Hub, Battery Bank, 3 Unlockable Processors, Starship Launch)
+    const pipSpecs: Array<{ id: string; x: number; z: number; color: string; isStarship?: boolean }> = [
+      { id: 'hub', x: 0, z: 0, color: '#fbbf24' },
+      { id: 'battery', x: BUILDING_SITES.battery_bank.x, z: BUILDING_SITES.battery_bank.z, color: '#34d399' },
+      { id: 'silica', x: BUILDING_SITES.silica_press.x, z: BUILDING_SITES.silica_press.z, color: '#38bdf8' },
+      { id: 'conduit', x: BUILDING_SITES.conduit_mill.x, z: BUILDING_SITES.conduit_mill.z, color: '#f97316' },
+      { id: 'core_fab', x: BUILDING_SITES.core_fab.x, z: BUILDING_SITES.core_fab.z, color: '#facc15' },
+      {
+        id: 'starship',
+        x: BUILDING_SITES.orbital_drydock.x,
+        z: BUILDING_SITES.orbital_drydock.z,
+        color: '#facc15',
+        isStarship: true,
+      },
+    ];
+    for (const spec of pipSpecs) {
+      const el = document.createElement('div');
+      el.className = spec.isStarship ? 'compass-pip starship' : 'compass-pip';
+      if (spec.isStarship) {
+        el.textContent = '★';
+      } else {
+        el.style.backgroundColor = spec.color;
+        el.style.color = spec.color;
+      }
+      el.style.display = 'none';
+      this.compassPipsEl.appendChild(el);
+      this.compassPips.push({ ...spec, el });
+    }
+  }
+
+  public updateCompass(
+    yaw: number,
+    playerX: number,
+    playerZ: number,
+    state: GameState
+  ): void {
+    // PlayerController forward = (-sin(yaw), 0, -cos(yaw)) -> North is -Z (yaw=0), East is +X (yaw=-PI/2)
+    const headingDeg = (((-yaw * 180) / Math.PI) % 360 + 360) % 360;
+    const width = this.compassViewportEl.clientWidth || 320;
+    const halfW = width * 0.5;
+    const roundedHeading = Math.round(headingDeg * 4) / 4;
+    const outpostComplete =
+      state.totalBricksNeeded > 0 && state.totalBricksPlaced >= state.totalBricksNeeded;
+    const readyStarship = outpostComplete && !state.victoryAchieved;
+
+    const compassKey = `${roundedHeading}|${Math.round(playerX)}|${Math.round(playerZ)}|${width}|${state.batteryOnline ? 1 : 0}|${readyStarship ? 1 : 0}`;
+    if (compassKey === this.lastCompassKey) return;
+    this.lastCompassKey = compassKey;
+
+    const offsetPx = halfW - (headingDeg + 180) * COMPASS_PX_PER_DEG;
+    this.compassTapeEl.style.transform = `translate3d(${offsetPx.toFixed(1)}px, 0, 0)`;
+
+    const degInt = Math.round(headingDeg) % 360;
+    const sector = COMPASS_SECTORS[Math.floor(((headingDeg + 22.5) % 360) / 45)];
+    this.compassReadoutEl.textContent = `${sector} • ${String(degInt).padStart(3, '0')}°`;
+
+    const maxVisibleDeg = halfW / COMPASS_PX_PER_DEG - 4;
+    for (const pip of this.compassPips) {
+      let show = true;
+      if (pip.id === 'hub') {
+        show = Math.hypot(playerX - pip.x, playerZ - pip.z) > 12;
+      } else if (pip.id === 'battery') {
+        show = !state.batteryOnline;
+      } else if (pip.id === 'starship') {
+        show = readyStarship;
+      }
+
+      if (!show) {
+        pip.el.style.display = 'none';
+        continue;
+      }
+
+      const bearingDeg = ((Math.atan2(pip.x - playerX, -(pip.z - playerZ)) * 180) / Math.PI + 360) % 360;
+      const delta = ((bearingDeg - headingDeg + 540) % 360) - 180;
+
+      if (pip.isStarship) {
+        // Clamp golden Starship launch star to compass edges so player always sees which way to turn
+        const clamped = Math.max(-maxVisibleDeg, Math.min(maxVisibleDeg, delta));
+        pip.el.style.display = 'block';
+        pip.el.style.left = `${(halfW + clamped * COMPASS_PX_PER_DEG).toFixed(1)}px`;
+      } else if (Math.abs(delta) <= maxVisibleDeg) {
+        pip.el.style.display = 'block';
+        pip.el.style.left = `${(halfW + delta * COMPASS_PX_PER_DEG).toFixed(1)}px`;
+      } else {
+        pip.el.style.display = 'none';
+      }
+    }
+  }
 
   public setMenuVisible(visible: boolean): void {
     this.menuEl.classList.toggle('hidden', !visible);
